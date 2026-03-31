@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { staggerContainer, fadeUp } from './useScrollAnimation'
+
+// Animation timing constants — keep in sync with card slide (delay 0.4s + duration 1s)
+const CARD_CONTENT_DELAY_MS = 1000   // after opening: when card content fades in
+const ZOOM_TRIGGER_DELAY_MS = 600    // after content appears: when card zooms to center
+const SCROLL_UNLOCK_DELAY_MS = CARD_CONTENT_DELAY_MS + ZOOM_TRIGGER_DELAY_MS + 800
 
 const css = `
   .hero {
@@ -35,6 +41,9 @@ const css = `
     max-width: 480px;
     perspective: 1400px;
   }
+  .envelope-group.clickable {
+    cursor: pointer;
+  }
   .envelope-body {
     position: relative;
     width: 100%;
@@ -46,12 +55,6 @@ const css = `
       0 8px 40px rgba(0,0,0,0.10),
       0 2px 6px rgba(0,0,0,0.04),
       inset 0 1px 0 rgba(255,255,255,0.4);
-  }
-  .envelope-body.clickable {
-    cursor: pointer;
-  }
-  .envelope-group.clickable {
-    cursor: pointer;
   }
   .envelope-body::after {
     content: '';
@@ -191,13 +194,14 @@ const css = `
   }
 
   .card-photo {
-    width: clamp(100px, 40%, 160px);
-    aspect-ratio: 4 / 5;
+    width: clamp(140px, 58%, 220px);
+    aspect-ratio: 1 / 1;
     margin: 0 auto 14px;
-    border: 1px solid rgba(201, 169, 110, 0.25);
+    border: 1.5px solid rgba(201, 169, 110, 0.45);
+    border-radius: 12px;
     overflow: hidden;
     position: relative;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
   }
   .card-photo img,
   .card-photo svg {
@@ -215,13 +219,12 @@ const css = `
     color: var(--charcoal);
   }
   .card-ampersand {
-    display: block;
+    display: inline;
     font-family: var(--font-serif);
     font-size: clamp(0.85rem, 2.5vw, 1.3rem);
     font-weight: 300;
     font-style: italic;
     color: var(--gold);
-    margin: 2px 0;
   }
   .card-date {
     font-family: var(--font-sans);
@@ -279,7 +282,7 @@ const css = `
     margin-bottom: 16px;
   }
   .zoomed-invitation .card-photo {
-    width: clamp(120px, 40%, 180px);
+    width: clamp(160px, 58%, 260px);
     margin-bottom: 18px;
   }
   .zoomed-invitation .card-names {
@@ -374,23 +377,23 @@ const css = `
   }
 `
 
-function Particles({ canvasRef }) {
+function useParticles(canvasRef) {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     let animId
     let particles = []
-    const isMobile = window.innerWidth < 768
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio, 2)
       canvas.width = canvas.offsetWidth * dpr
       canvas.height = canvas.offsetHeight * dpr
-      ctx.scale(dpr, dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
 
     const createParticles = () => {
+      const isMobile = window.innerWidth < 768
       const w = canvas.offsetWidth
       const h = canvas.offsetHeight
       const count = isMobile ? 25 : 50
@@ -433,8 +436,6 @@ function Particles({ canvasRef }) {
       window.removeEventListener('resize', onResize)
     }
   }, [canvasRef])
-
-  return null
 }
 
 function CouplePhoto() {
@@ -462,56 +463,40 @@ function CouplePhoto() {
   )
 }
 
-const cardContentVariants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
-}
-
-const cardItemVariants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] },
-  },
-}
-
-function CardContent({ showContent, onCta }) {
+function CardContent({ animateIn, onCta }) {
   return (
     <motion.div
       className="card-inner"
-      variants={cardContentVariants}
+      variants={staggerContainer}
       initial="hidden"
-      animate={showContent ? 'visible' : 'hidden'}
+      animate={animateIn ? 'visible' : 'hidden'}
     >
-      <motion.div className="card-ornament" variants={cardItemVariants}>
+      <motion.div className="card-ornament" variants={fadeUp}>
         <svg width="50" height="14" viewBox="0 0 60 16" fill="none" stroke="currentColor" strokeWidth="0.7">
           <path d="M0 8 Q15 0 30 8 Q45 16 60 8" />
           <circle cx="30" cy="8" r="1.5" fill="currentColor" stroke="none" />
         </svg>
       </motion.div>
 
-      <motion.p className="card-prelude" variants={cardItemVariants}>
+      <motion.p className="card-prelude" variants={fadeUp}>
         Împreună cu familiile lor
       </motion.p>
 
-      <motion.div className="card-photo" variants={cardItemVariants}>
+      <motion.div className="card-photo" variants={fadeUp}>
         <CouplePhoto />
       </motion.div>
 
-      <motion.h1 className="card-names" variants={cardItemVariants}>
-        Anca
-        <span className="card-ampersand">&amp;</span>
-        Marius
+      <motion.h1 className="card-names" variants={fadeUp}>
+        Anca <span className="card-ampersand">&amp;</span> Marius
       </motion.h1>
 
-      <motion.p className="card-date" variants={cardItemVariants}>
+      <motion.p className="card-date" variants={fadeUp}>
         11 Iulie 2026 · Borșa, Maramureș
       </motion.p>
 
       <motion.button
         className="card-cta"
-        variants={cardItemVariants}
+        variants={fadeUp}
         onClick={onCta}
         whileTap={{ scale: 0.95 }}
       >
@@ -523,10 +508,13 @@ function CardContent({ showContent, onCta }) {
 
 export default function Hero() {
   const canvasRef = useRef(null)
+  const openTimerRef = useRef(null)
   const [isOpening, setIsOpening] = useState(false)
   const [showContent, setShowContent] = useState(false)
   const [slideDistance, setSlideDistance] = useState(-200)
   const [isZoomed, setIsZoomed] = useState(false)
+
+  useParticles(canvasRef)
 
   useEffect(() => {
     const update = () => {
@@ -540,10 +528,13 @@ export default function Hero() {
     return () => window.removeEventListener('resize', update)
   }, [])
 
+  // Cancel any pending open timer on unmount
+  useEffect(() => () => clearTimeout(openTimerRef.current), [])
+
   const openEnvelope = useCallback(() => {
     if (isOpening) return
     setIsOpening(true)
-    setTimeout(() => setShowContent(true), 1000)
+    openTimerRef.current = setTimeout(() => setShowContent(true), CARD_CONTENT_DELAY_MS)
   }, [isOpening])
 
   // Lock scroll until envelope is opened; unlock once zoom settles
@@ -560,14 +551,14 @@ export default function Hero() {
     const timer = setTimeout(() => {
       html.style.overflow = ''
       document.body.style.overflow = ''
-    }, 2800)
+    }, SCROLL_UNLOCK_DELAY_MS)
     return () => clearTimeout(timer)
   }, [isOpening])
 
   // Trigger zoom shortly after card content has appeared
   useEffect(() => {
     if (showContent) {
-      const t = setTimeout(() => setIsZoomed(true), 600)
+      const t = setTimeout(() => setIsZoomed(true), ZOOM_TRIGGER_DELAY_MS)
       return () => clearTimeout(t)
     }
   }, [showContent])
@@ -581,7 +572,6 @@ export default function Hero() {
       <style>{css}</style>
       <section className="hero">
         <canvas ref={canvasRef} className="hero-canvas" />
-        <Particles canvasRef={canvasRef} />
 
         {/* Envelope — fades out as the card zooms away */}
         <motion.div
@@ -613,7 +603,7 @@ export default function Hero() {
                   ease: [0.25, 0.46, 0.45, 0.94],
                 }}
               >
-                <CardContent showContent={showContent} onCta={scrollToDetails} />
+                <CardContent animateIn={showContent} onCta={scrollToDetails} />
               </motion.div>
             )}
 
@@ -674,7 +664,7 @@ export default function Hero() {
               mass: 1.1,
             }}
           >
-            <CardContent showContent={true} onCta={scrollToDetails} />
+            <CardContent animateIn={true} onCta={scrollToDetails} />
           </motion.div>
         )}
 
