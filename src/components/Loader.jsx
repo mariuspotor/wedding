@@ -29,7 +29,7 @@ const loaderStyles = {
   },
 }
 
-export default function Loader({ onComplete }) {
+export default function Loader() {
   return (
     <motion.div
       style={loaderStyles.overlay}
