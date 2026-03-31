@@ -255,6 +255,52 @@ const css = `
     color: var(--ivory);
   }
 
+  /* Zoomed card — direct child of .hero, replaces envelope-scene */
+  .zoomed-invitation {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 10;
+    width: min(500px, 88vw);
+  }
+  .zoomed-invitation .card-inner {
+    padding: clamp(28px, 6vw, 52px) clamp(24px, 6vw, 44px);
+    box-shadow:
+      0 28px 80px rgba(0,0,0,0.14),
+      0 4px 16px rgba(0,0,0,0.05);
+    border-color: rgba(201, 169, 110, 0.22);
+  }
+  .zoomed-invitation .card-inner::before {
+    width: 40px;
+    margin-bottom: 16px;
+  }
+  .zoomed-invitation .card-prelude {
+    font-size: clamp(0.62rem, 1.8vw, 0.78rem);
+    margin-bottom: 16px;
+  }
+  .zoomed-invitation .card-photo {
+    width: clamp(120px, 40%, 180px);
+    margin-bottom: 18px;
+  }
+  .zoomed-invitation .card-names {
+    font-size: clamp(2rem, 6.5vw, 3rem);
+  }
+  .zoomed-invitation .card-ampersand {
+    font-size: clamp(1rem, 3vw, 1.5rem);
+    margin: 4px 0;
+  }
+  .zoomed-invitation .card-date {
+    font-size: clamp(0.62rem, 1.8vw, 0.78rem);
+    margin-top: 14px;
+    letter-spacing: 2.5px;
+  }
+  .zoomed-invitation .card-cta {
+    margin-top: 18px;
+    font-size: clamp(0.62rem, 1.8vw, 0.72rem);
+    padding: 14px 32px;
+    min-height: 48px;
+  }
+
   .open-label {
     margin-top: 24px;
     font-family: var(--font-sans);
@@ -288,7 +334,7 @@ const css = `
     bottom: max(24px, var(--safe-bottom));
     left: 50%;
     transform: translateX(-50%);
-    z-index: 1;
+    z-index: 11;
   }
 
   @media (min-width: 481px) {
@@ -309,6 +355,10 @@ const css = `
       background: var(--gold);
       color: var(--ivory);
     }
+    .zoomed-invitation .card-cta:hover {
+      background: var(--gold);
+      color: var(--ivory);
+    }
   }
 
   @media (max-height: 650px) {
@@ -318,6 +368,9 @@ const css = `
     .card-prelude { margin-bottom: 8px; }
     .card-names { font-size: clamp(1.3rem, 4vw, 2rem); }
     .card-cta { margin-top: 10px; padding: 10px 20px; }
+    .zoomed-invitation .card-photo { width: clamp(80px, 30%, 130px); }
+    .zoomed-invitation .card-inner { padding: 18px 16px; }
+    .zoomed-invitation .card-names { font-size: clamp(1.6rem, 5vw, 2.4rem); }
   }
 `
 
@@ -423,11 +476,57 @@ const cardItemVariants = {
   },
 }
 
+function CardContent({ showContent, onCta }) {
+  return (
+    <motion.div
+      className="card-inner"
+      variants={cardContentVariants}
+      initial="hidden"
+      animate={showContent ? 'visible' : 'hidden'}
+    >
+      <motion.div className="card-ornament" variants={cardItemVariants}>
+        <svg width="50" height="14" viewBox="0 0 60 16" fill="none" stroke="currentColor" strokeWidth="0.7">
+          <path d="M0 8 Q15 0 30 8 Q45 16 60 8" />
+          <circle cx="30" cy="8" r="1.5" fill="currentColor" stroke="none" />
+        </svg>
+      </motion.div>
+
+      <motion.p className="card-prelude" variants={cardItemVariants}>
+        Împreună cu familiile lor
+      </motion.p>
+
+      <motion.div className="card-photo" variants={cardItemVariants}>
+        <CouplePhoto />
+      </motion.div>
+
+      <motion.h1 className="card-names" variants={cardItemVariants}>
+        Anca
+        <span className="card-ampersand">&amp;</span>
+        Marius
+      </motion.h1>
+
+      <motion.p className="card-date" variants={cardItemVariants}>
+        11 Iulie 2026 · Borșa, Maramureș
+      </motion.p>
+
+      <motion.button
+        className="card-cta"
+        variants={cardItemVariants}
+        onClick={onCta}
+        whileTap={{ scale: 0.95 }}
+      >
+        Vezi Invitația
+      </motion.button>
+    </motion.div>
+  )
+}
+
 export default function Hero() {
   const canvasRef = useRef(null)
   const [isOpening, setIsOpening] = useState(false)
   const [showContent, setShowContent] = useState(false)
   const [slideDistance, setSlideDistance] = useState(-200)
+  const [isZoomed, setIsZoomed] = useState(false)
 
   useEffect(() => {
     const update = () => {
@@ -447,23 +546,31 @@ export default function Hero() {
     setTimeout(() => setShowContent(true), 1000)
   }, [isOpening])
 
+  // Lock scroll until envelope is opened; unlock once zoom settles
   useEffect(() => {
     const html = document.documentElement
     if (!isOpening) {
       html.style.overflow = 'hidden'
       document.body.style.overflow = 'hidden'
-    } else {
-      const timer = setTimeout(() => {
+      return () => {
         html.style.overflow = ''
         document.body.style.overflow = ''
-      }, 2000)
-      return () => clearTimeout(timer)
+      }
     }
-    return () => {
+    const timer = setTimeout(() => {
       html.style.overflow = ''
       document.body.style.overflow = ''
-    }
+    }, 2800)
+    return () => clearTimeout(timer)
   }, [isOpening])
+
+  // Trigger zoom shortly after card content has appeared
+  useEffect(() => {
+    if (showContent) {
+      const t = setTimeout(() => setIsZoomed(true), 600)
+      return () => clearTimeout(t)
+    }
+  }, [showContent])
 
   const scrollToDetails = () => {
     document.getElementById('details')?.scrollIntoView({ behavior: 'smooth' })
@@ -476,7 +583,12 @@ export default function Hero() {
         <canvas ref={canvasRef} className="hero-canvas" />
         <Particles canvasRef={canvasRef} />
 
-        <div className="envelope-scene">
+        {/* Envelope — fades out as the card zooms away */}
+        <motion.div
+          className="envelope-scene"
+          animate={isZoomed ? { opacity: 0, scale: 0.92, pointerEvents: 'none' } : { opacity: 1, scale: 1 }}
+          transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
+        >
           <motion.div
             className={`envelope-group ${!isOpening ? 'clickable' : ''}`}
             onClick={!isOpening ? openEnvelope : undefined}
@@ -484,61 +596,26 @@ export default function Hero() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.8, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
           >
-            <motion.div
-              className="invitation-card"
-              style={{ x: '-50%', zIndex: isOpening ? 6 : 1 }}
-              initial={{ y: 0, opacity: 0 }}
-              animate={isOpening
-                ? { y: slideDistance, opacity: 1 }
-                : { y: 0, opacity: 0 }
-              }
-              transition={{
-                delay: 0.4,
-                duration: 1,
-                ease: [0.25, 0.46, 0.45, 0.94],
-              }}
-            >
+            {/* Card inside envelope — only present until zoom, gives layoutId its starting position */}
+            {!isZoomed && (
               <motion.div
-                className="card-inner"
-                variants={cardContentVariants}
-                initial="hidden"
-                animate={showContent ? 'visible' : 'hidden'}
+                layoutId="invitation-card"
+                className="invitation-card"
+                style={{ x: '-50%', zIndex: isOpening ? 6 : 1 }}
+                initial={{ y: 0, opacity: 0 }}
+                animate={isOpening
+                  ? { y: slideDistance, opacity: 1 }
+                  : { y: 0, opacity: 0 }
+                }
+                transition={{
+                  delay: 0.4,
+                  duration: 1,
+                  ease: [0.25, 0.46, 0.45, 0.94],
+                }}
               >
-                <motion.div className="card-ornament" variants={cardItemVariants}>
-                  <svg width="50" height="14" viewBox="0 0 60 16" fill="none" stroke="currentColor" strokeWidth="0.7">
-                    <path d="M0 8 Q15 0 30 8 Q45 16 60 8" />
-                    <circle cx="30" cy="8" r="1.5" fill="currentColor" stroke="none" />
-                  </svg>
-                </motion.div>
-
-                <motion.p className="card-prelude" variants={cardItemVariants}>
-                  Împreună cu familiile lor
-                </motion.p>
-
-                <motion.div className="card-photo" variants={cardItemVariants}>
-                  <CouplePhoto />
-                </motion.div>
-
-                <motion.h1 className="card-names" variants={cardItemVariants}>
-                  Anca
-                  <span className="card-ampersand">&amp;</span>
-                  Marius
-                </motion.h1>
-
-                <motion.p className="card-date" variants={cardItemVariants}>
-                  11 Iulie 2026 · Borșa, Maramureș
-                </motion.p>
-
-                <motion.button
-                  className="card-cta"
-                  variants={cardItemVariants}
-                  onClick={scrollToDetails}
-                  whileTap={{ scale: 0.95 }}
-                >
-                  Vezi Invitația
-                </motion.button>
+                <CardContent showContent={showContent} onCta={scrollToDetails} />
               </motion.div>
-            </motion.div>
+            )}
 
             <div className="envelope-body">
               <div className="envelope-inner-shadow" />
@@ -582,15 +659,33 @@ export default function Hero() {
           >
             Deschide Invitația
           </motion.button>
-        </div>
+        </motion.div>
 
+        {/* Zoomed card — springs into center of hero, stays here permanently */}
+        {isZoomed && (
+          <motion.div
+            layoutId="invitation-card"
+            className="zoomed-invitation"
+            style={{ x: '-50%', y: '-50%' }}
+            transition={{
+              type: 'spring',
+              stiffness: 120,
+              damping: 18,
+              mass: 1.1,
+            }}
+          >
+            <CardContent showContent={true} onCta={scrollToDetails} />
+          </motion.div>
+        )}
+
+        {/* Scroll hint appears once card is zoomed */}
         <AnimatePresence>
-          {showContent && (
+          {isZoomed && (
             <motion.div
               className="hero-scroll-hint"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ delay: 1, duration: 0.6 }}
+              transition={{ delay: 1.2, duration: 0.6 }}
             >
               <motion.div
                 animate={{ y: [0, 6, 0] }}
