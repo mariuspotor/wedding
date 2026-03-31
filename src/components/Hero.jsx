@@ -127,7 +127,6 @@ const css = `
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    transform: translate(-50%, -50%);
     background: radial-gradient(circle at 38% 32%, #D9C285 0%, #C9A96E 35%, #A8894E 100%);
     box-shadow:
       0 3px 12px rgba(0,0,0,0.18),
@@ -307,9 +306,9 @@ const css = `
   .open-label {
     margin-top: 24px;
     font-family: var(--font-sans);
-    font-size: 0.55rem;
+    font-size: 0.72rem;
     font-weight: 500;
-    letter-spacing: 3.5px;
+    letter-spacing: 2.5px;
     text-transform: uppercase;
     color: var(--gold);
     background: none;
@@ -349,7 +348,7 @@ const css = `
     .card-cta { margin-top: 18px; padding: 12px 28px; font-size: 0.55rem; }
     .card-ornament { margin-bottom: 10px; }
     .wax-seal { width: 64px; height: 64px; font-size: 0.9rem; }
-    .open-label { font-size: 0.6rem; letter-spacing: 4px; }
+    .open-label { font-size: 0.78rem; letter-spacing: 3px; }
   }
 
   @media (min-width: 769px) {
@@ -455,7 +454,7 @@ function CouplePhoto() {
 
   return (
     <img
-      src="/photos/couple.jpg"
+      src="/photos/couple.webp"
       alt="Anca & Marius"
       loading="eager"
       onError={() => setHasImage(false)}
@@ -463,12 +462,12 @@ function CouplePhoto() {
   )
 }
 
-function CardContent({ animateIn, onCta }) {
+function CardContent({ animateIn, instant, onCta }) {
   return (
     <motion.div
       className="card-inner"
       variants={staggerContainer}
-      initial="hidden"
+      initial={instant ? 'visible' : 'hidden'}
       animate={animateIn ? 'visible' : 'hidden'}
     >
       <motion.div className="card-ornament" variants={fadeUp}>
@@ -500,7 +499,7 @@ function CardContent({ animateIn, onCta }) {
         onClick={onCta}
         whileTap={{ scale: 0.95 }}
       >
-        Vezi Invitația
+        Detalii Eveniment
       </motion.button>
     </motion.div>
   )
@@ -628,8 +627,10 @@ export default function Hero() {
               {!isOpening && (
                 <motion.div
                   className="wax-seal"
+                  style={{ x: '-50%', y: '-50%' }}
+                  animate={{ scale: [1, 1.14, 1, 1.08, 1] }}
+                  transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1 }}
                   exit={{ scale: 1.5, opacity: 0, rotate: 12 }}
-                  transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
                 >
                   A &amp; M
                 </motion.div>
@@ -647,7 +648,7 @@ export default function Hero() {
             }
             transition={{ delay: isOpening ? 0 : 0.6, duration: 0.5 }}
           >
-            Deschide Invitația
+            Apasă pe plic
           </motion.button>
         </motion.div>
 
@@ -664,7 +665,7 @@ export default function Hero() {
               mass: 1.1,
             }}
           >
-            <CardContent animateIn={true} onCta={scrollToDetails} />
+            <CardContent animateIn={true} instant={true} onCta={scrollToDetails} />
           </motion.div>
         )}
 

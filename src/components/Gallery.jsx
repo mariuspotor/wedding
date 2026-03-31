@@ -16,7 +16,7 @@ const FALLBACK_COLORS = [
 
 const photos = Array.from({ length: 3 }, (_, i) => ({
   id: i,
-  src: `/photos/${i + 1}.jpg`,
+  src: `/photos/${i + 1}.webp`,
   caption: CAPTIONS[i],
   fallback: FALLBACK_COLORS[i],
 }))
