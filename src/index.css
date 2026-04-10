@@ -3,9 +3,16 @@
   --champagne: #F5E6D3;
   --champagne-light: #FAF0E6;
   --beige: #E8DDD3;
+  /* THEME: gold (active) */
   --gold: #C9A96E;
   --gold-light: #D4B87C;
   --gold-dark: #A8894E;
+
+  /* THEME: navy (inactive)
+  --gold: #2C3E6B;
+  --gold-light: #3D5491;
+  --gold-dark: #1E2D52;
+  */
   --charcoal: #2C2C2C;
   --charcoal-light: #4A4A4A;
   --warm-gray: #8B8178;

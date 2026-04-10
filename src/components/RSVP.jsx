@@ -20,6 +20,7 @@ const css = `
     display: flex;
     flex-direction: column;
     gap: 28px;
+    position: relative;
   }
   .rsvp-field {
     display: flex;
@@ -191,17 +192,23 @@ const css = `
     opacity: 0.4;
     cursor: not-allowed;
   }
-  .rsvp-loading {
+  .rsvp-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(253, 252, 249, 0.88);
+    backdrop-filter: blur(4px);
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 16px;
-    padding: 12px 0;
+    z-index: 10;
+    border-radius: inherit;
   }
   .rsvp-spinner {
-    width: 32px;
-    height: 32px;
-    border: 1px solid var(--beige);
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid rgba(0,0,0,0.08);
     border-top-color: var(--gold);
     border-radius: 50%;
     animation: rsvp-spin 0.9s linear infinite;
@@ -277,6 +284,9 @@ export default function RSVP() {
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(false)
+  const successRef = (node) => {
+    if (node) setTimeout(() => node.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300)
+  }
   const { ref, isInView } = useScrollAnimation()
 
   const setAdultCount = (count) => {
@@ -532,12 +542,17 @@ export default function RSVP() {
                   )}
                 </AnimatePresence>
 
-                {submitting ? (
-                  <div className="rsvp-loading">
+                {submitting && (
+                  <motion.div
+                    className="rsvp-loading-overlay"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.2 }}
+                  >
                     <div className="rsvp-spinner" />
                     <span className="rsvp-loading-text">Vă rugăm așteptați...</span>
-                  </div>
-                ) : (
+                  </motion.div>
+                )}
                   <motion.button
                     type="submit"
                     className="rsvp-submit"
@@ -546,7 +561,6 @@ export default function RSVP() {
                   >
                     Trimite Răspunsul
                   </motion.button>
-                )}
                 {error && (
                   <p style={{ marginTop: '1rem', color: 'var(--warm-gray)', fontSize: '0.85rem', textAlign: 'center' }}>
                     A apărut o eroare. Te rugăm să încerci din nou sau să ne contactezi direct.
@@ -557,6 +571,7 @@ export default function RSVP() {
               <motion.div
                 key="success"
                 className="rsvp-success"
+                ref={successRef}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}

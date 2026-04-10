@@ -1,11 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { staggerContainer, fadeUp } from './useScrollAnimation'
 
-// Animation timing constants — keep in sync with card slide (delay 0.4s + duration 1s)
-const CARD_CONTENT_DELAY_MS = 1000   // after opening: when card content fades in
-const ZOOM_TRIGGER_DELAY_MS = 600    // after content appears: when card zooms to center
-const SCROLL_UNLOCK_DELAY_MS = CARD_CONTENT_DELAY_MS + ZOOM_TRIGGER_DELAY_MS + 800
+const SCROLL_UNLOCK_DELAY_MS = 1600
 
 const css = `
   .hero {
@@ -27,7 +23,7 @@ const css = `
     z-index: 0;
   }
 
-  .envelope-scene {
+  .paper-scene {
     position: relative;
     z-index: 1;
     display: flex;
@@ -35,209 +31,170 @@ const css = `
     align-items: center;
     width: 100%;
   }
-  .envelope-group {
+
+  /* Paper group — no background: only middle section visible when closed */
+  .paper-group {
     position: relative;
     width: 82vw;
     max-width: 480px;
+    aspect-ratio: 1 / 1.26;
     perspective: 1400px;
+    overflow: visible;
   }
-  .envelope-group.clickable {
+  .paper-group.clickable {
     cursor: pointer;
   }
-  .envelope-body {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 8 / 5;
-    z-index: 2;
-    background: linear-gradient(155deg, #E8DDD3 0%, #DDD2C5 40%, #D8CFC5 100%);
-    border: 1px solid rgba(0,0,0,0.06);
-    box-shadow:
-      0 8px 40px rgba(0,0,0,0.10),
-      0 2px 6px rgba(0,0,0,0.04),
-      inset 0 1px 0 rgba(255,255,255,0.4);
-  }
-  .envelope-body::after {
-    content: '';
+
+  .paper-flap-top-pivot {
     position: absolute;
     top: 0;
-    left: 8%;
-    right: 8%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--gold), transparent);
-    opacity: 0.25;
+    left: 0;
+    width: 100%;
+    height: calc(100% / 3);
+    transform-origin: bottom center;
+    transform-style: preserve-3d;
+    z-index: 4;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 0px 10px rgba(0,0,0,0.1));
   }
-  .envelope-inner-shadow {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to bottom, rgba(0,0,0,0.03) 0%, transparent 30%),
-      linear-gradient(to top, rgba(0,0,0,0.02) 0%, transparent 20%);
-    pointer-events: none;
-  }
-  .envelope-front {
+  .paper-flap-bottom-pivot {
     position: absolute;
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 100%;
-    z-index: 3;
-    clip-path: polygon(0% 100%, 50% 35%, 100% 100%);
-    background: linear-gradient(170deg, #E5DAD0 0%, #DDD2C5 50%, #D5CBBF 100%);
-    pointer-events: none;
+    height: calc(100% / 3);
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    z-index: 4;
+    will-change: transform, opacity;
   }
 
-  .envelope-flap-pivot {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 68%;
-    z-index: 4;
-    transform-origin: top center;
-    will-change: transform;
-  }
-  .envelope-flap {
-    width: 100%;
-    height: 100%;
-    clip-path: polygon(0 0, 50% 100%, 100% 0);
-    background: linear-gradient(175deg, #E2D7CB 0%, #D8CFC5 60%, #D0C5B8 100%);
-    backface-visibility: hidden;
-    position: relative;
-  }
-  .envelope-flap-liner {
+  .paper-flap-face {
     position: absolute;
     inset: 0;
-    clip-path: polygon(0 0, 50% 100%, 100% 0);
+    background: linear-gradient(175deg, #FDFCF9 0%, #F5F3EE 50%, #F0EDE8 100%);
+    border: 1px solid rgba(0,0,0,0.04);
+    box-shadow: inset 0 -2px 8px rgba(0,0,0,0.04);
+  }
+
+  /* Middle section: always visible */
+  .paper-middle {
+    position: absolute;
+    top: calc(100% / 3);
+    left: 0;
+    width: 100%;
+    height: calc(100% / 3);
+    background: linear-gradient(175deg, #FDFCF9 0%, #F5F3EE 60%, #F0EDE8 100%);
+    border: 1px solid rgba(0,0,0,0.04);
+    overflow: visible;
+    z-index: 2;
+    box-shadow:
+      0 8px 40px rgba(0,0,0,0.10),
+      0 2px 6px rgba(0,0,0,0.04);
+  }
+  /* Triangular clip on top flap face only */
+  .paper-flap-top-pivot .paper-flap-face {
+    clip-path: polygon(0% 100%, 0% 30%, 20% 0%, 100% 60%, 100% 100%);
+  }
+
+  .paper-texture {
+    position: absolute;
+    inset: 0;
     background:
       repeating-linear-gradient(
-        135deg,
+        0deg,
         transparent,
-        transparent 8px,
-        rgba(201,169,110,0.06) 8px,
-        rgba(201,169,110,0.06) 9px
+        transparent 2px,
+        rgba(0,0,0,0.007) 2px,
+        rgba(0,0,0,0.007) 3px
       );
     pointer-events: none;
+    z-index: 1;
   }
 
   .wax-seal {
     position: absolute;
     z-index: 5;
-    left: 50%;
-    top: 55%;
-    width: 56px;
-    height: 56px;
+    left: 30%;
+    top: 60%;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
-    background: radial-gradient(circle at 38% 32%, #D9C285 0%, #C9A96E 35%, #A8894E 100%);
+    background: radial-gradient(circle at 38% 32%, #FDFCF9 0%, #F0EDE8 50%, #E8E4DF 100%);
     box-shadow:
-      0 3px 12px rgba(0,0,0,0.18),
-      0 1px 3px rgba(0,0,0,0.08),
-      inset 0 1px 3px rgba(255,255,255,0.3),
-      inset 0 -1px 3px rgba(0,0,0,0.12);
+      0 3px 12px rgba(0,0,0,0.14),
+      0 1px 3px rgba(0,0,0,0.06),
+      inset 0 1px 4px rgba(255,255,255,0.5),
+      inset 0 -2px 4px rgba(0,0,0,0.08);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-serif);
-    font-size: 0.8rem;
-    font-weight: 400;
-    font-style: italic;
-    color: var(--ivory);
-    letter-spacing: 2px;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
   }
   .wax-seal::before {
     content: '';
     position: absolute;
     inset: 4px;
     border-radius: 50%;
-    border: 1px solid rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.2);
   }
 
-  .invitation-card {
-    position: absolute;
-    left: 50%;
-    top: 8%;
-    width: 82%;
-    will-change: transform, opacity;
-  }
-  .card-inner {
-    background: linear-gradient(175deg, #FFFEF9 0%, #FBF7F1 100%);
-    border: 1px solid rgba(201, 169, 110, 0.15);
-    padding: 20px 18px;
-    text-align: center;
-    box-shadow:
-      0 12px 50px rgba(0,0,0,0.10),
-      0 2px 8px rgba(0,0,0,0.04);
-  }
-  .card-inner::before {
-    content: '';
-    display: block;
-    width: 30px;
-    height: 1px;
-    background: var(--gold);
-    margin: 0 auto 12px;
-    opacity: 0.4;
-  }
   .card-ornament {
     color: var(--gold);
     margin-bottom: 8px;
     opacity: 0.5;
   }
-  .card-prelude {
-    font-family: var(--font-sans);
-    font-size: 0.45rem;
-    font-weight: 500;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: var(--gold);
-    margin-bottom: 12px;
-  }
-
-  .card-photo {
-    width: clamp(140px, 58%, 220px);
-    aspect-ratio: 1 / 1;
-    margin: 0 auto 14px;
-    border: 1.5px solid rgba(201, 169, 110, 0.45);
-    border-radius: 12px;
-    overflow: hidden;
-    position: relative;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-  }
-  .card-photo img,
-  .card-photo svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
   .card-names {
-    font-family: var(--font-serif);
-    font-size: clamp(1.5rem, 5vw, 2.4rem);
-    font-weight: 300;
-    line-height: 1.2;
+    font-family: 'Alex Brush', 'Great Vibes', var(--font-serif);
+    font-size: clamp(2.2rem, 8vw, 3.4rem);
+    font-weight: 400;
+    line-height: 1.1;
     color: var(--charcoal);
+    letter-spacing: 1px;
   }
   .card-ampersand {
     display: inline;
-    font-family: var(--font-serif);
-    font-size: clamp(0.85rem, 2.5vw, 1.3rem);
+    font-family: 'Alex Brush', 'Great Vibes', var(--font-serif);
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 400;
+    color: var(--charcoal);
+  }
+  .card-middle-date {
+    font-family: var(--font-sans);
+    font-size: clamp(0.6rem, 1.8vw, 0.75rem);
     font-weight: 300;
+    letter-spacing: 4px;
+    color: var(--warm-gray);
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-middle-date span {
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    font-weight: 400;
+    color: var(--charcoal);
+    font-family: var(--font-serif);
     font-style: italic;
-    color: var(--gold);
+  }
+  .card-middle-date .sep {
+    width: 1px;
+    height: 14px;
+    background: var(--charcoal);
+    display: inline-block;
   }
   .card-date {
     font-family: var(--font-sans);
-    font-size: 0.55rem;
+    font-size: 0.72rem;
     font-weight: 400;
     letter-spacing: 2px;
     text-transform: uppercase;
     color: var(--warm-gray);
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .card-cta {
-    margin-top: 14px;
+    margin-top: 12px;
     font-family: var(--font-sans);
-    font-size: 0.5rem;
+    font-size: 0.68rem;
     font-weight: 500;
     letter-spacing: 3px;
     text-transform: uppercase;
@@ -257,54 +214,8 @@ const css = `
     color: var(--ivory);
   }
 
-  /* Zoomed card — direct child of .hero, replaces envelope-scene */
-  .zoomed-invitation {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    z-index: 10;
-    width: min(500px, 88vw);
-  }
-  .zoomed-invitation .card-inner {
-    padding: clamp(28px, 6vw, 52px) clamp(24px, 6vw, 44px);
-    box-shadow:
-      0 28px 80px rgba(0,0,0,0.14),
-      0 4px 16px rgba(0,0,0,0.05);
-    border-color: rgba(201, 169, 110, 0.22);
-  }
-  .zoomed-invitation .card-inner::before {
-    width: 40px;
-    margin-bottom: 16px;
-  }
-  .zoomed-invitation .card-prelude {
-    font-size: clamp(0.62rem, 1.8vw, 0.78rem);
-    margin-bottom: 16px;
-  }
-  .zoomed-invitation .card-photo {
-    width: clamp(160px, 58%, 260px);
-    margin-bottom: 18px;
-  }
-  .zoomed-invitation .card-names {
-    font-size: clamp(2rem, 6.5vw, 3rem);
-  }
-  .zoomed-invitation .card-ampersand {
-    font-size: clamp(1rem, 3vw, 1.5rem);
-    margin: 4px 0;
-  }
-  .zoomed-invitation .card-date {
-    font-size: clamp(0.62rem, 1.8vw, 0.78rem);
-    margin-top: 14px;
-    letter-spacing: 2.5px;
-  }
-  .zoomed-invitation .card-cta {
-    margin-top: 18px;
-    font-size: clamp(0.62rem, 1.8vw, 0.72rem);
-    padding: 14px 32px;
-    min-height: 48px;
-  }
-
   .open-label {
-    margin-top: 24px;
+    margin-top: 20px;
     font-family: var(--font-sans);
     font-size: 0.72rem;
     font-weight: 500;
@@ -340,24 +251,13 @@ const css = `
   }
 
   @media (min-width: 481px) {
-    .card-inner { padding: 28px 28px; }
-    .card-inner::before { margin-bottom: 16px; }
-    .card-prelude { font-size: 0.5rem; letter-spacing: 4px; margin-bottom: 14px; }
-    .card-photo { margin-bottom: 16px; }
-    .card-date { font-size: 0.6rem; letter-spacing: 3px; margin-top: 12px; }
-    .card-cta { margin-top: 18px; padding: 12px 28px; font-size: 0.55rem; }
-    .card-ornament { margin-bottom: 10px; }
-    .wax-seal { width: 64px; height: 64px; font-size: 0.9rem; }
+    .wax-seal { width: 54px; height: 54px; }
     .open-label { font-size: 0.78rem; letter-spacing: 3px; }
+
   }
 
   @media (min-width: 769px) {
-    .card-inner { padding: 36px 32px; }
     .card-cta:hover {
-      background: var(--gold);
-      color: var(--ivory);
-    }
-    .zoomed-invitation .card-cta:hover {
       background: var(--gold);
       color: var(--ivory);
     }
@@ -365,14 +265,11 @@ const css = `
 
   @media (max-height: 650px) {
     .hero { min-height: 550px; }
-    .card-photo { width: clamp(80px, 30%, 120px); }
-    .card-inner { padding: 14px 14px; }
-    .card-prelude { margin-bottom: 8px; }
-    .card-names { font-size: clamp(1.3rem, 4vw, 2rem); }
-    .card-cta { margin-top: 10px; padding: 10px 20px; }
-    .zoomed-invitation .card-photo { width: clamp(80px, 30%, 130px); }
-    .zoomed-invitation .card-inner { padding: 18px 16px; }
-    .zoomed-invitation .card-names { font-size: clamp(1.6rem, 5vw, 2.4rem); }
+
+    .invitation-card .card-inner { padding: 10px 10px; }
+    .card-prelude { margin-bottom: 6px; }
+    .card-names { font-size: clamp(1.2rem, 4vw, 1.8rem); }
+    .card-cta { margin-top: 8px; padding: 8px 16px; }
   }
 `
 
@@ -437,106 +334,37 @@ function useParticles(canvasRef) {
   }, [canvasRef])
 }
 
-function CouplePhoto() {
-  const [hasImage, setHasImage] = useState(true)
-
-  if (!hasImage) {
-    return (
-      <svg viewBox="0 0 200 250" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect width="200" height="250" fill="#E5DACE" />
-        <text x="100" y="130" textAnchor="middle" fontFamily="'Cormorant Garamond', serif"
-          fontSize="10" fontStyle="italic" fill="rgba(168,137,78,0.45)" letterSpacing="1">
-          couple.jpg
-        </text>
-      </svg>
-    )
-  }
-
+function WaxSealSVG() {
   return (
     <img
-      src="/photos/couple.webp"
-      alt="Anca & Marius"
-      loading="eager"
-      onError={() => setHasImage(false)}
+      src="/monogram.webp"
+      alt="A & M"
+      style={{ width: '90%', height: '90%', objectFit: 'contain', filter: 'brightness(0) opacity(0.65)', mixBlendMode: 'multiply' }}
     />
   )
 }
 
-function CardContent({ animateIn, instant, onCta }) {
-  return (
-    <motion.div
-      className="card-inner"
-      variants={staggerContainer}
-      initial={instant ? 'visible' : 'hidden'}
-      animate={animateIn ? 'visible' : 'hidden'}
-    >
-      <motion.div className="card-ornament" variants={fadeUp}>
-        <svg width="50" height="14" viewBox="0 0 60 16" fill="none" stroke="currentColor" strokeWidth="0.7">
-          <path d="M0 8 Q15 0 30 8 Q45 16 60 8" />
-          <circle cx="30" cy="8" r="1.5" fill="currentColor" stroke="none" />
-        </svg>
-      </motion.div>
-
-      <motion.p className="card-prelude" variants={fadeUp}>
-        Împreună cu familiile lor
-      </motion.p>
-
-      <motion.div className="card-photo" variants={fadeUp}>
-        <CouplePhoto />
-      </motion.div>
-
-      <motion.h1 className="card-names" variants={fadeUp}>
-        Anca <span className="card-ampersand">&amp;</span> Marius
-      </motion.h1>
-
-      <motion.p className="card-date" variants={fadeUp}>
-        11 Iulie 2026 · Borșa, Maramureș
-      </motion.p>
-
-      <motion.button
-        className="card-cta"
-        variants={fadeUp}
-        onClick={onCta}
-        whileTap={{ scale: 0.95 }}
-      >
-        Detalii Eveniment
-      </motion.button>
-    </motion.div>
-  )
-}
 
 export default function Hero() {
   const canvasRef = useRef(null)
-  const openTimerRef = useRef(null)
   const [isOpening, setIsOpening] = useState(false)
-  const [showContent, setShowContent] = useState(false)
-  const [slideDistance, setSlideDistance] = useState(-200)
-  const [isZoomed, setIsZoomed] = useState(false)
+  const [topUnfolded, setTopUnfolded] = useState(false)
 
   useParticles(canvasRef)
 
   useEffect(() => {
-    const update = () => {
-      const vh = window.innerHeight
-      if (vh < 650) setSlideDistance(-160)
-      else if (vh < 750) setSlideDistance(-190)
-      else setSlideDistance(-220)
-    }
-    update()
-    window.addEventListener('resize', update)
-    return () => window.removeEventListener('resize', update)
-  }, [])
-
-  // Cancel any pending open timer on unmount
-  useEffect(() => () => clearTimeout(openTimerRef.current), [])
+    if (isOpening) return
+    const handler = () => setIsOpening(true)
+    window.addEventListener('click', handler, { once: true })
+    return () => window.removeEventListener('click', handler)
+  }, [isOpening])
 
   const openEnvelope = useCallback(() => {
     if (isOpening) return
     setIsOpening(true)
-    openTimerRef.current = setTimeout(() => setShowContent(true), CARD_CONTENT_DELAY_MS)
   }, [isOpening])
 
-  // Lock scroll until envelope is opened; unlock once zoom settles
+  // Lock scroll until paper is opened; unlock once content settles
   useEffect(() => {
     const html = document.documentElement
     if (!isOpening) {
@@ -554,14 +382,6 @@ export default function Hero() {
     return () => clearTimeout(timer)
   }, [isOpening])
 
-  // Trigger zoom shortly after card content has appeared
-  useEffect(() => {
-    if (showContent) {
-      const t = setTimeout(() => setIsZoomed(true), ZOOM_TRIGGER_DELAY_MS)
-      return () => clearTimeout(t)
-    }
-  }, [showContent])
-
   const scrollToDetails = () => {
     document.getElementById('details')?.scrollIntoView({ behavior: 'smooth' })
   }
@@ -572,57 +392,113 @@ export default function Hero() {
       <section className="hero">
         <canvas ref={canvasRef} className="hero-canvas" />
 
-        {/* Envelope — fades out as the card zooms away */}
-        <motion.div
-          className="envelope-scene"
-          animate={isZoomed ? { opacity: 0, scale: 0.92, pointerEvents: 'none' } : { opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
-        >
+        <div className="paper-scene">
+          {/* Paper group: full aspect ratio container, but only middle section is visible when closed */}
           <motion.div
-            className={`envelope-group ${!isOpening ? 'clickable' : ''}`}
+            className={`paper-group ${!isOpening ? 'clickable' : ''}`}
             onClick={!isOpening ? openEnvelope : undefined}
-            initial={{ opacity: 0, scale: 0.92 }}
+            initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
+            transition={{ duration: 0.6, delay: 0.2, ease: [0.25, 0.46, 0.45, 0.94] }}
           >
-            {/* Card inside envelope — only present until zoom, gives layoutId its starting position */}
-            {!isZoomed && (
-              <motion.div
-                layoutId="invitation-card"
-                className="invitation-card"
-                style={{ x: '-50%', zIndex: isOpening ? 6 : 1 }}
-                initial={{ y: 0, opacity: 0 }}
-                animate={isOpening
-                  ? { y: slideDistance, opacity: 1 }
-                  : { y: 0, opacity: 0 }
-                }
-                transition={{
-                  delay: 0.4,
-                  duration: 1,
-                  ease: [0.25, 0.46, 0.45, 0.94],
-                }}
-              >
-                <CardContent animateIn={showContent} onCta={scrollToDetails} />
-              </motion.div>
-            )}
-
-            <div className="envelope-body">
-              <div className="envelope-inner-shadow" />
-            </div>
-
-            <div className="envelope-front" />
-
+            {/* Top flap: hidden when folded, reveals upward when opening */}
             <motion.div
-              className="envelope-flap-pivot"
-              initial={{ rotateX: 0 }}
-              animate={isOpening ? { rotateX: 180 } : { rotateX: 0 }}
-              transition={{ duration: 0.9, ease: [0.6, 0.01, 0.2, 1] }}
+              className="paper-flap-top-pivot papaer-torn"
+              initial={{ rotateX: -90, opacity: 0 }}
+              animate={isOpening
+                ? { rotateX: 0, opacity: 1 }
+                : { rotateX: -90, opacity: 0 }
+              }
+              transition={{ duration: 0.7, ease: [0.6, 0.01, 0.2, 1] }}
+              onAnimationComplete={() => {
+                if (isOpening && !topUnfolded) setTopUnfolded(true)
+              }}
             >
-              <div className="envelope-flap">
-                <div className="envelope-flap-liner" />
+              <div className="paper-flap-face">
+                <div className="paper-texture" />
+                <div style={{ position: 'absolute', left: '50%', top: '62%', transform: 'translate(-50%, -50%)', display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
+                  <img
+                    src="/monogram.webp"
+                    alt="A & M monogram"
+                    style={{ width: 'clamp(70px, 38%, 130px)', opacity: 0.82, mixBlendMode: 'multiply', filter: 'grayscale(1)' }}
+                  />
+                </div>
               </div>
             </motion.div>
 
+            {/* Middle section: photo + names */}
+            <div className="paper-middle">
+              <div className="paper-texture" />
+              <motion.div
+                style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '8px 12px' }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: topUnfolded ? 1 : 0 }}
+                transition={{ duration: 0.2, ease: 'easeIn' }}
+              >
+                <h1 className="card-names">
+                  Anca <span className="card-ampersand">&amp;</span> Marius
+                </h1>
+                <div className="card-middle-date">
+                  <span>11</span>
+                  <i className="sep" />
+                  <span>07</span>
+                  <i className="sep" />
+                  <span>26</span>
+                </div>
+              </motion.div>
+            </div>
+
+            {/* Bottom flap: date + CTA */}
+            <motion.div
+              className="paper-flap-bottom-pivot"
+              initial={{ rotateX: 90, opacity: 0 }}
+              animate={topUnfolded
+                ? { rotateX: 0, opacity: 1 }
+                : { rotateX: 90, opacity: 0 }
+              }
+              transition={{ duration: 0.7, ease: [0.6, 0.01, 0.2, 1], delay: 0.1 }}
+
+            >
+              <div className="paper-flap-face">
+                <div className="paper-texture" />
+                <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '12px' }}>
+                  <p className="card-date">Borșa, Maramureș</p>
+                  <button className="card-cta" onClick={scrollToDetails} onTouchEnd={scrollToDetails}>
+                    Detalii Eveniment
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Inverted V-shape hint — mirrors the triangle in the visible middle section */}
+            <AnimatePresence>
+              {!isOpening && (
+                <motion.svg
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% / 3)',
+                    left: 0,
+                    width: '100%',
+                    height: 'calc(100% / 3)',
+                    pointerEvents: 'none',
+                    zIndex: 3,
+                    overflow: 'visible',
+                  }}
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  exit={{ opacity: 0, transition: { duration: 0.3 } }}
+                >
+                  <line x1="0" y1="60" x2="30" y2="80"
+                    stroke="rgba(201,169,110,0.20)" strokeWidth="1"
+                    vectorEffect="non-scaling-stroke" />
+                  <line x1="100" y1="40" x2="30" y2="80"
+                    stroke="rgba(201,169,110,0.20)" strokeWidth="1"
+                    vectorEffect="non-scaling-stroke" />
+                </motion.svg>
+              )}
+            </AnimatePresence>
+
+            {/* Wax seal: centered on middle section (top: 50% = center of full paper = center of middle section) */}
             <AnimatePresence>
               {!isOpening && (
                 <motion.div
@@ -630,13 +506,42 @@ export default function Hero() {
                   style={{ x: '-50%', y: '-50%' }}
                   animate={{ scale: [1, 1.14, 1, 1.08, 1] }}
                   transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut', repeatDelay: 1 }}
-                  exit={{ scale: 1.5, opacity: 0, rotate: 12 }}
+                  exit={{ scale: 1.5, opacity: 0, rotate: 12, transition: { duration: 0.3, ease: 'easeOut' } }}
                 >
-                  A &amp; M
+                  <WaxSealSVG />
                 </motion.div>
               )}
             </AnimatePresence>
+
           </motion.div>
+
+          <AnimatePresence>
+            {isOpening && (
+              <motion.p
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.2, ease: 'easeOut' }}
+                style={{
+                  position: 'absolute',
+                  top: '-20%',
+                  left: 0,
+                  right: 0,
+                  textAlign: 'center',
+                  fontFamily: 'var(--font-serif)',
+                  fontStyle: 'italic',
+                  fontWeight: 300,
+                  fontSize: 'clamp(1.3rem, 4.5vw, 1.9rem)',
+                  color: 'var(--warm-gray)',
+                  letterSpacing: '0.5px',
+                  lineHeight: 1.5,
+                  padding: '0 24px',
+                  pointerEvents: 'none',
+                }}
+              >
+                Avem plăcerea de a vă invita la celebrarea căsătoriei noastre
+              </motion.p>
+            )}
+          </AnimatePresence>
 
           <motion.button
             className="open-label"
@@ -648,30 +553,13 @@ export default function Hero() {
             }
             transition={{ delay: isOpening ? 0 : 0.6, duration: 0.5 }}
           >
-            Apasă pe plic
+            Apasă pentru a deschide
           </motion.button>
-        </motion.div>
+        </div>
 
-        {/* Zoomed card — springs into center of hero, stays here permanently */}
-        {isZoomed && (
-          <motion.div
-            layoutId="invitation-card"
-            className="zoomed-invitation"
-            style={{ x: '-50%', y: '-50%' }}
-            transition={{
-              type: 'spring',
-              stiffness: 120,
-              damping: 18,
-              mass: 1.1,
-            }}
-          >
-            <CardContent animateIn={true} instant={true} onCta={scrollToDetails} />
-          </motion.div>
-        )}
-
-        {/* Scroll hint appears once card is zoomed */}
+        {/* Scroll hint appears once bottom flap is open */}
         <AnimatePresence>
-          {isZoomed && (
+          {topUnfolded && (
             <motion.div
               className="hero-scroll-hint"
               initial={{ opacity: 0 }}

@@ -3,8 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 
 const links = [
   { id: 'details', label: 'Detalii' },
-  { id: 'story', label: 'Program' },
-  { id: 'gallery', label: 'Galerie' },
+  // { id: 'story', label: 'Program' },
+  // { id: 'gallery', label: 'Galerie' },
   { id: 'rsvp', label: 'RSVP' },
 ]
 

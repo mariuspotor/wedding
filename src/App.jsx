@@ -3,9 +3,7 @@ import { AnimatePresence } from 'framer-motion'
 import Loader from './components/Loader'
 import Navigation from './components/Navigation'
 import Hero from './components/Hero'
-import Story from './components/Story'
 import EventDetails from './components/EventDetails'
-import Gallery from './components/Gallery'
 import RSVP from './components/RSVP'
 import Countdown from './components/Countdown'
 import Footer from './components/Footer'
@@ -30,8 +28,8 @@ export default function App() {
           <Navigation />
           <Hero />
           <EventDetails />
-          <Story />
-          <Gallery />
+          {/* <Story /> */}
+          {/* <Gallery /> */}
           <RSVP />
           <Countdown />
           <Footer />

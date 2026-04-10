@@ -6,8 +6,40 @@ const WEDDING_DATE = new Date('2026-07-11T15:00:00')
 
 const css = `
   .countdown-section {
-    background: linear-gradient(160deg, var(--champagne-light) 0%, var(--ivory) 50%, var(--champagne-light) 100%);
+    position: relative;
     padding: 72px 20px;
+    overflow: hidden;
+  }
+  .countdown-bg {
+    position: absolute;
+    inset: 0;
+    background-image: url('/photos/1.webp');
+    background-size: cover;
+    background-position: center top;
+    filter: brightness(0.45) saturate(0.7);
+    z-index: 0;
+  }
+  .countdown-section::before,
+  .countdown-section::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 120px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .countdown-section::before {
+    top: 0;
+    background: linear-gradient(to bottom, var(--ivory), transparent);
+  }
+  .countdown-section::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--ivory), transparent);
+  }
+  .countdown-inner {
+    position: relative;
+    z-index: 1;
   }
   .countdown-inner {
     max-width: 800px;
@@ -26,14 +58,14 @@ const css = `
     flex-direction: column;
     align-items: center;
     padding: 16px 4px;
-    background: rgba(255,255,255,0.5);
-    border: 1px solid var(--beige);
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(255,255,255,0.15);
   }
   .countdown-number {
     font-family: var(--font-serif);
     font-size: clamp(2rem, 7vw, 3.5rem);
     font-weight: 300;
-    color: var(--charcoal);
+    color: #fff;
     line-height: 1;
   }
   .countdown-label {
@@ -42,8 +74,16 @@ const css = `
     font-weight: 500;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--gold);
+    color: rgba(255,255,255,0.65);
     margin-top: 8px;
+  }
+
+  .countdown-section .section-label,
+  .countdown-section .section-title {
+    color: #fff;
+  }
+  .countdown-section .section-divider {
+    background: rgba(255,255,255,0.3);
   }
 
   @media (min-width: 481px) {
@@ -57,8 +97,8 @@ const css = `
     .countdown-grid { gap: 24px; max-width: 520px; }
     .countdown-unit {
       padding: 28px 12px;
-      background: transparent;
-      border: none;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.15);
     }
     .countdown-label { font-size: 0.6rem; letter-spacing: 4px; margin-top: 12px; }
   }
@@ -108,6 +148,7 @@ export default function Countdown() {
     <>
       <style>{css}</style>
       <section className="countdown-section">
+        <div className="countdown-bg" />
         <motion.div
           className="countdown-inner"
           ref={ref}

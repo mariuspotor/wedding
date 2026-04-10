@@ -114,19 +114,26 @@ const css = `
 
 const CeremonyIcon = () => (
   <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1">
-    <path d="M20 4 L20 36" />
-    <path d="M12 12 Q20 4 28 12" />
-    <path d="M8 20 Q20 8 32 20" />
-    <circle cx="20" cy="36" r="2" fill="currentColor" stroke="none" />
+    {/* Cross on top */}
+    <line x1="20" y1="2" x2="20" y2="10" />
+    <line x1="17" y1="5" x2="23" y2="5" />
+    {/* Roof/gable */}
+    <polyline points="8,18 20,10 32,18" />
+    {/* Tower sides */}
+    <rect x="15" y="18" width="10" height="8" />
+    {/* Main nave */}
+    <rect x="8" y="26" width="24" height="12" />
+    {/* Door arch */}
+    <path d="M17,38 L17,33 Q20,30 23,33 L23,38" />
+    {/* Window */}
+    <circle cx="20" cy="22" r="2" />
   </svg>
 )
 
 const PartyIcon = () => (
-  <svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="1">
-    <path d="M8 32 L20 8 L32 32 Z" />
-    <circle cx="20" cy="14" r="3" />
-    <path d="M14 24 L26 24" />
-    <path d="M16 28 L24 28" />
+  <svg width="36" height="36" viewBox="0 0 640 480" fill="none" stroke="currentColor" strokeWidth="12" strokeMiterlimit="4">
+    <path d="m309.301025,67.649803l-81.174026,-22.938072c-23.296188,74.85276 -52.698013,131.088699 -24.949432,217.257568c-3.018204,67.778656 -24.778961,134.832977 -39.154892,135.042725c-19.077347,0.277954 -41.545891,-5.119873 -40.590111,3.871674l-0.4505,6.8992c9.283958,7.384796 23.450142,14.33255 51.311363,24.057709c32.135849,6.541656 43.116455,5.633392 57.244415,5.833862l2.632767,-7.611115c3.4935,-10.097137 -8.460449,-11.67392 -33.974045,-23.953369c-16.413559,-7.899353 3.346786,-85.891907 31.178024,-140.743286c60.910477,-56.305176 63.298386,-141.278549 77.926437,-197.716911z" />
+    <path d="m397.996002,25.278601l-87.05899,22.062899c18.366974,81.422508 21.194977,148.928505 92.653992,213.610497c33.299011,64.10199 48.932007,137.515991 35.786987,145.363007c-17.442993,10.411987 -41.033997,17.397003 -35.36499,25.178986l3.257996,6.60202c12.48999,1.865997 29.252014,0.730988 60.119019,-5.134003c33.113983,-11.076019 42.755981,-17.759003 55.888977,-25.095001l-1.622986,-8.420013c-2.153992,-11.169983 -14.016998,-6.259979 -44.080017,-4c-19.339996,1.45401 -42.638977,-80.97998 -46.177002,-146.372986c26.190002,-84.345001 -16.845001,-163.967308 -33.402985,-223.795296z" />
   </svg>
 )
 
@@ -143,22 +150,21 @@ export default function EventDetails() {
           initial="hidden"
           animate={isInView ? 'visible' : 'hidden'}
         >
-          <motion.p className="section-label" variants={fadeUp}>Sărbătoarea</motion.p>
+          <motion.p className="section-label" variants={fadeUp}>Nunta</motion.p>
           <motion.h2 className="section-title" variants={fadeUp}>Detalii</motion.h2>
           <motion.div className="section-divider" variants={fadeUp} />
 
           <div className="details-grid">
             <motion.div className="detail-card" variants={scaleIn}>
               <div className="detail-icon"><CeremonyIcon /></div>
-              <p className="detail-type">Cununia Religioasă</p>
-              <h3 className="detail-name">Ceremonia</h3>
-              <p className="detail-info">Sâmbătă, 11 Iulie 2026</p>
-              <p className="detail-info">Ora 15:00</p>
-              <p className="detail-info">Biserica din Borșa</p>
+              {/* <p className="detail-type">Cununia Religioasă</p> */}
+              <h3 className="detail-name">Cununia Religioasă</h3>
+              <p className="detail-info" style={{ fontSize: '1rem' }}>Ora 17:30</p>
+              <p className="detail-info" style={{ textTransform: 'uppercase', letterSpacing: '0.05em' }}>Biserica Sf. Ap. Petru și Pavel</p>
               <p className="detail-info">Borșa, Maramureș</p>
               <motion.a
                 className="detail-map-btn"
-                href="https://maps.google.com/?q=Biserica+Borsa+Maramures"
+                href="https://maps.app.goo.gl/v8x8q2615ejgnxKP8"
                 target="_blank"
                 rel="noopener noreferrer"
                 whileTap={{ scale: 0.96 }}
@@ -173,15 +179,15 @@ export default function EventDetails() {
 
             <motion.div className="detail-card" variants={scaleIn}>
               <div className="detail-icon"><PartyIcon /></div>
-              <p className="detail-type">Petrecerea</p>
-              <h3 className="detail-name">Cină &amp; Dans</h3>
-              <p className="detail-info">Sâmbătă, 11 Iulie 2026</p>
-              <p className="detail-info">Ora 18:00 — Până târziu</p>
-              <p className="detail-info">Restaurant Borșa</p>
+              {/* <p className="detail-type">Petrecerea</p> */}
+              <h3 className="detail-name">Petrecerea</h3>
+              {/* <p className="detail-info">Sâmbătă, 11 Iulie 2026</p> */}
+              <p className="detail-info" style={{ fontSize: '1rem' }}>Ora 19:00</p>
+              <p className="detail-info" style={{ textTransform: 'uppercase', letterSpacing: '0.05em' }}>Sala de evenimente Nord</p>
               <p className="detail-info">Borșa, Maramureș</p>
               <motion.a
                 className="detail-map-btn"
-                href="https://maps.google.com/?q=Borsa+Maramures"
+                href="https://maps.app.goo.gl/QHWZbF29u9hfrxUo6"
                 target="_blank"
                 rel="noopener noreferrer"
                 whileTap={{ scale: 0.96 }}

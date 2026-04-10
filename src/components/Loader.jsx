@@ -47,7 +47,7 @@ export default function Loader() {
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3, duration: 0.6 }}
       >
-        O poveste de dragoste
+        Un moment
       </motion.p>
     </motion.div>
   )

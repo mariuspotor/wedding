@@ -78,16 +78,15 @@ export default function Footer() {
             A &amp; M
           </motion.div>
           <motion.p className="footer-message" variants={fadeUp}>
-            Două inimi, un singur început frumos.<br />
-            Abia așteptăm să împărtășim această zi cu voi.
+            Așteptăm să împărtășim această zi cu voi.
           </motion.p>
           <motion.p className="footer-date" variants={fadeUp}>
             11 Iulie 2026
           </motion.p>
           <motion.div className="footer-line" variants={fadeUp} />
-          <motion.p className="footer-credit" variants={fadeUp}>
+          {/* <motion.p className="footer-credit" variants={fadeUp}>
             Făcut cu dragoste
-          </motion.p>
+          </motion.p> */}
         </motion.div>
       </footer>
     </>
