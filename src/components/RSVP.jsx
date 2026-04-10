@@ -7,7 +7,7 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx3IIDoyL7pp0SAlgCQv
 const MENU_OPTIONS = [
   { value: 'normal', label: 'Meniu normal' },
   { value: 'vegetarian', label: 'Meniu vegetarian' },
-  { value: 'copii', label: 'Meniu copii' },
+  { value: 'vegan', label: 'Meniu vegan' },
 ]
 
 const css = `
